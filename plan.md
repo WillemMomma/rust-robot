@@ -8,7 +8,7 @@ higher-level autonomous control.
 A real robot arm exposes sensors (joint state, camera feed) and accepts commands.
 On top of that we build a higher-level brain: perception + AI (e.g. a CNN) scans the
 environment from the camera feed, picks a target point, and the system plans and moves
-the arm to that target.
+the arm to that target. It also has a higher level controller/planner that can interact and adjust to the environment. 
 
 ```
             ┌─────────────── Higher-level control (the "brain") ───────────────┐
@@ -31,12 +31,13 @@ state  ──>  |                                                               
 4. **Visualizer** — independent process that samples and renders robot state.
 
 ## Build order (small steps)
-
+Starting now we just want to create a simulated simple robot. As if you'd send a command to a robot arm, go to this joint config, and then the robot handles the rest. 
+Attached to the joint is an arm of length l with a mass m. 
 - [ ] **Mock robot** (current): a 1-DOF arm with its own dynamics + built-in low-level
       control. Command a target; it servos toward it over time. Endpoints:
-      - `command(target)` — send a target joint position
+      - `command(target)` — send a target joint position between -175 and 175 deg (or in rad). 
       - `read_state()` — read current joint state (position, velocity, ...)
-      - `step(dt)` — advance the internal dynamics by one timestep
+
 - [ ] Trajectory builder / sampler
 - [ ] Higher-level controller that follows a trajectory
 - [ ] Perception + AI: camera feed -> target point
