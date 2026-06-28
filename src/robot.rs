@@ -4,11 +4,15 @@ pub struct Robot {
     position: f64, // single joint angle in rad
     velocity: f64,
     torque: f64,
+    target: f64,
     mass: f64,
     link_length: f64,
-    target: f64,
     kp: f64,
     kd: f64
+}
+pub enum Message {
+    Quit,
+    SetTarget(f64)
 }
 
 pub struct RobotState{
@@ -27,8 +31,8 @@ impl Robot {
             mass: 2.0,
             link_length: 1.0,
             target: 0.0,
-            kp: 10.0,
-            kd: 5.0
+            kp: 40.0,
+            kd: 6.0
         }
     }
 
@@ -48,8 +52,7 @@ impl Robot {
         let g = 9.81;
         let inertia = self.mass * self.link_length.powi(2);
         let torque_ctrl = self.kp * (self.target - self.position) - self.kd * self.velocity;
-        let torque_gravity= self.mass*g*self.link_length*self.position.sin();
-        self.torque = torque_ctrl + torque_gravity;
+        self.torque = torque_ctrl;
         let alpha = self.torque / inertia;
         self.velocity += alpha * dt;
         self.position += self.velocity *dt;

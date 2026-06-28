@@ -1,23 +1,47 @@
 mod robot;
+use orchestrator::robot::Message::SetTarget;
+
 use crate::robot::Robot;    
+use crate::robot::RobotState;
+use crate::robot::Message;
 use std::thread;
 use std::time::Duration;
-
+use std::sync::{Arc,Mutex};
+use std::sync::mpsc;
+use std::env;
 fn main() {
-    let target = 1.0;
-    let handle = thread::spawn(move ||{
+    let (sender, receiver) = mpsc::channel();
+    let message = Message::SetTarget(0.5);
+    sender.send(message).unwrap();
+    let state = Arc::new(Mutex::new(RobotState{position: 0.0, velocity: 0.0, torque:0.0}));
+    let state_simbot= Arc::clone(&state);
+    thread::spawn(move ||{
         let mut simbot = Robot::new("simbot");
-        let dt = 0.001;
-        let running = true;
-        while running{  
+        let dt = 0.02;
+        let mut target = 0.0;
+        loop { 
+            // match works like if this do this with each arm indicated by the return arrow executes 
+            // code and this also can act as the guard clause
+            match receiver.try_recv(){
+                Ok(Message::SetTarget(t))=>target=t,
+                Ok(Message::Quit) => break,
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => break, 
+            }
             simbot.step(dt);
             simbot.command(target);
-            println!("position: {}", simbot.read_state().position)
+            let mut robotstate = state_simbot.lock().unwrap();
+            *robotstate = simbot.read_state();
+            drop(robotstate);
+            thread::sleep(Duration::from_millis(20));
         }
-        thread::sleep(Duration::from_millis(1));
     });
+    loop {
+        // TODO: stop signal via message queue
+        println!("Resulting robot position {}", state.lock().unwrap().position);
+        thread::sleep(Duration::from_millis(20));
 
-    handle.join().unwrap();
+    }
 }
 
 
